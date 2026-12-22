@@ -1,0 +1,40 @@
+# OS and editor files
+.DS_Store
+.vscode/
+.idea/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.python-version
+.pytest_cache/
+*.egg-info/
+.coverage
+.coverage.*
+htmlcov/
+
+# JavaScript / frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Project-generated data and diagnostics
+backend/data/raw/*
+backend/data/processed/*
+backend/data/reports/*
+backend/diagnostics/ollama/
+
+# Local databases, logs, and archives
+*.sqlite3
+*.db
+*.log
+*.zip
+
+# Keep directory placeholders
+!backend/data/**/.gitkeep
