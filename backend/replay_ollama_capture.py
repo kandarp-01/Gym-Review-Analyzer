@@ -84,7 +84,7 @@ def output_composition(parsed, response_type="DimensionSummary"):
     citations = [len(point.review_ids) for category in
                  (model.appreciated, model.complaints, model.observations, model.patterns) for point in category]
     return {
-        "total_response_chars": len(json.dumps(model.model_dump(by_alias=True), ensure_ascii=False)),
+         "total_response_chars": len(json.dumps(model.model_dump(by_alias=True), ensure_ascii=False)),
         "summary_chars": len(summary), "total_points": len(rows), "categories": per_category,
         "point_text_chars": sum(row["text_chars"] for row in rows),
         "point_text_length_min": min((row["text_chars"] for row in rows), default=0),

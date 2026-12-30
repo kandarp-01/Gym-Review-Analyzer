@@ -1,0 +1,5 @@
+diagnostics/
+data/vector_store/
+.env
+__pycache__/
+.pytest_cache/

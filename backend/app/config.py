@@ -28,6 +28,10 @@ class Settings:
     classification_batch_size: int = 10
     sentiment_batch_size: int = 10
     summary_batch_size: int = 40
+    chat_retrieval_limit: int = 8
+    chat_retrieval_score_threshold: float = 0.35
+    chat_context_char_budget: int = 12000
+    chat_num_predict: int = 3072
 
     @property
     def input_path(self) -> Path:
@@ -68,4 +72,8 @@ def get_settings() -> Settings:
         classification_batch_size=_positive_int("CLASSIFICATION_BATCH_SIZE", 10),
         sentiment_batch_size=_positive_int("SENTIMENT_BATCH_SIZE", 10),
         summary_batch_size=_positive_int("SUMMARY_BATCH_SIZE", 40),
+        chat_retrieval_limit=_positive_int("CHAT_RETRIEVAL_LIMIT", 8),
+        chat_retrieval_score_threshold=float(os.getenv("CHAT_RETRIEVAL_SCORE_THRESHOLD", "0.35")),
+        chat_context_char_budget=_positive_int("CHAT_CONTEXT_CHAR_BUDGET", 12000),
+        chat_num_predict=_positive_int("CHAT_NUM_PREDICT", 3072),
     )

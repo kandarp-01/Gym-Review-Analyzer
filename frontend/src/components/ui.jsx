@@ -3,15 +3,15 @@ import { CircleHelp, Info, ShieldAlert } from 'lucide-react'
 import { reviewsHref, sentimentOf } from '../utils/sentiment.js'
 
 const CARD_TONES = {
-  plain: 'border-line bg-surface',
-  tinted: 'border-brand/20 bg-subtle',
-  warm: 'border-warn/20 bg-warn-soft',
+  plain: 'bg-surface',
+  tinted: 'bg-brand-soft/45',
+  warm: 'bg-warn-soft/45',
 }
 
-export function Card({ title, tone = 'plain', children }) {
+export function Card({ title, tone = 'plain', children, className = '' }) {
   return (
-    <section className={`min-w-0 rounded-[10px] border p-4 sm:p-5 ${CARD_TONES[tone]}`}>
-      {title && <h2 className="mb-3.5 text-[15px] font-semibold tracking-tight">{title}</h2>}
+    <section className={`surface-card min-w-0 p-4 sm:p-5 ${CARD_TONES[tone] ?? CARD_TONES.plain} ${className}`}>
+      {title && <h2 className="mb-4 text-[14px] font-semibold tracking-tight text-ink">{title}</h2>}
       {children}
     </section>
   )
@@ -19,13 +19,44 @@ export function Card({ title, tone = 'plain', children }) {
 
 export function PageHeading({ eyebrow, title, description, action }) {
   return <div className="flex flex-wrap items-end justify-between gap-4">
-    <div>
-      {eyebrow && <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.11em] text-muted"><span aria-hidden="true" className="h-px w-4 bg-brand" />{eyebrow}</p>}
-      <h1 className="mt-2 text-[27px] font-bold leading-tight tracking-[-.03em] sm:text-[34px]">{title}</h1>
-      {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted">{description}</p>}
+    <div className="min-w-0">
+      {eyebrow && <p className="mb-2 text-[10px] font-semibold uppercase tracking-[.16em] text-brand">{eyebrow}</p>}
+      <h2 className="text-[26px] font-semibold leading-tight tracking-[-.035em] sm:text-[32px]">{title}</h2>
+      {description && <p className="mt-2 max-w-2xl text-[13px] leading-6 text-muted">{description}</p>}
     </div>
     {action}
   </div>
+}
+
+export function SectionHeading({ title, description, action }) {
+  return <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 className="text-[14px] font-semibold tracking-tight text-ink">{title}</h2>
+      {description && <p className="mt-1 text-[11px] leading-5 text-muted">{description}</p>}
+    </div>
+    {action}
+  </div>
+}
+
+const STAT_TONES = {
+  brand: 'bg-brand-soft text-brand',
+  positive: 'bg-ok-soft text-ok',
+  negative: 'bg-bad-soft text-bad',
+  warm: 'bg-warn-soft text-warn',
+  info: 'bg-info-soft text-info',
+}
+
+export function StatCard({ label, value, note, Icon, tone = 'brand' }) {
+  return <article className="surface-card surface-card-interactive min-w-0 p-4 sm:p-5">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-muted">{label}</p>
+        <p className="mt-3 truncate text-[27px] font-semibold leading-none tracking-[-.04em] tabular-nums text-ink">{value}</p>
+        {note && <p className="mt-2 text-[11px] leading-4 text-muted">{note}</p>}
+      </div>
+      {Icon && <span className={`grid size-9 shrink-0 place-items-center rounded-[10px] ${STAT_TONES[tone]}`}><Icon size={17} aria-hidden="true" /></span>}
+    </div>
+  </article>
 }
 
 const NOTICE_TONES = {
@@ -36,13 +67,13 @@ const NOTICE_TONES = {
 
 export function Notice({ tone = 'warn', role, children }) {
   const [classes, Icon] = NOTICE_TONES[tone]
-  return <div role={role} className={`flex items-start gap-2.5 rounded-lg border border-current/15 px-3.5 py-3 text-[13px] leading-5 ${classes}`}>
+  return <div role={role} className={`flex items-start gap-2.5 rounded-xl border border-current/15 px-3.5 py-3 text-[12px] leading-5 ${classes}`}>
     <Icon size={17} aria-hidden="true" className="mt-px shrink-0" /><p>{children}</p>
   </div>
 }
 
 export function EmptyState({ children }) {
-  return <p className="rounded-[10px] border border-dashed border-line bg-surface px-4 py-6 text-center text-[13px] text-muted">{children}</p>
+  return <div className="rounded-xl border border-dashed border-line bg-subtle/70 px-4 py-8 text-center text-[12px] leading-5 text-muted">{children}</div>
 }
 
 function imageUrls(review) {
@@ -85,14 +116,14 @@ export function ReviewImages({ review }) {
 
 export function Loadable({ state, children }) {
   if (state.error) return <Notice tone="error" role="alert">{state.error}</Notice>
-  if (state.data === null) return <div role="status" aria-live="polite" className="flex min-h-32 items-center justify-center gap-2.5 text-[13px] text-muted"><span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-line border-t-brand" />Loading…</div>
+  if (state.data === null) return <div role="status" aria-live="polite" className="surface-card flex min-h-48 items-center justify-center gap-2.5 text-[12px] text-muted"><span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-line border-t-brand" />Loading analysis…</div>
   return children(state.data)
 }
 
 export function SentimentTag({ sentiment, label }) {
   const s = sentimentOf(sentiment)
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${s.chip}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-semibold ${s.chip}`}>
       <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: s.color }} />
       {label ? `${label}: ` : ''}{s.label}
     </span>
@@ -103,7 +134,7 @@ export function Points({ title, points }) {
   if (!points.length) return null
   return (
     <div>
-      <h3 className="mb-2 text-xs font-bold text-brand">{title}</h3>
+      <h3 className="mb-2 text-xs font-semibold text-brand">{title}</h3>
       <ul className="space-y-2 text-[13px] leading-6">
         {points.map((point, i) => (
           <li key={i}>

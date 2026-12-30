@@ -95,6 +95,15 @@ the cache), and prompts live in `prompts.py` next to the phase that uses them.
 | `GET /api/analytics/dimensions` | Summaries, distributions, examples per dimension |
 | `GET /api/analytics/report` | Overall report |
 | `GET /api/analytics/reviews` | Search and filter: `search`, `rating`, `sentiment`, `dimension`, `review_id`, `page` |
+| `POST /api/chat/message` | Analysis-first answer with source metadata and validated review evidence |
+| `GET /api/chat/suggestions` | Suggested questions based on available dimensions |
+| `DELETE /api/chat/session/{session_id}` | Clear one in-memory conversation session |
+
+Chat requests accept `message` and an optional `session_id`. Session context is kept in process
+memory for follow-up resolution and expires after one hour. The chatbot reuses existing analysis,
+calculates supported statistics in Python, then searches original reviews when needed. Review-based
+answers include expandable evidence cards linked to the review explorer. Local answer generation
+uses the configured Ollama model (`qwen3:8b` by default).
 
 ## Engineering decisions
 

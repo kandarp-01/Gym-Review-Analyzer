@@ -56,8 +56,19 @@ class OllamaLLM:
         self._settings = settings
         self._client = httpx.Client(base_url=f"{settings.ollama_base_url}/api", timeout=settings.ollama_timeout)
 
+    @staticmethod
+    def _repair_request(body: dict, content: str, error: Exception) -> dict:
+        """Ask for a correction instead of re-sending the identical request."""
+        if isinstance(error, ValidationError):
+            problem = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors()[:5])
+        else:
+            problem = str(error)[:200]
+        messages = body["messages"][:2] + ([{"role": "assistant", "content": content[:4000]}] if content else [])
+        messages.append({"role": "user", "content": f"That reply was invalid ({problem}). Reply with only JSON matching the required schema."})
+        return {**body, "messages": messages}
+
     def generate(self, schema: type[T], system: str, user: str, *, diagnostic: dict | None = None) -> T:
-        diagnostic = diagnostic or {}
+        diagnostic = {} if diagnostic is None else diagnostic
         stage = diagnostic.get("stage", schema.__name__)
         effective_timeout = (
             self._settings.ollama_overall_report_timeout
@@ -67,7 +78,7 @@ class OllamaLLM:
         effective_num_predict = (
             self._settings.ollama_overall_report_num_predict
             if stage == "OverallReport"
-            else self._settings.ollama_num_predict
+            else diagnostic.get("num_predict") or self._settings.ollama_num_predict
         )
         summary_type = diagnostic.get("summary_type", "not_applicable")
         batch_number = diagnostic.get("batch_number", 1)
@@ -99,7 +110,7 @@ class OllamaLLM:
             try:
                 request_started = time.monotonic()
                 logger.info("ollama_request_start stage=%s summary_type=%s batch_number=%s batch_size=%s request_id=%s effective_timeout_seconds=%s effective_num_predict=%s input_chars=%d input_tokens_est=%d", stage, summary_type, batch_number, batch_size, request_id, effective_timeout, effective_num_predict, input_chars, input_token_estimate)
-                _capture_request(request_body, request_id=request_id, summary_type=summary_type, stage=stage, model=self.model)
+                _capture_request(request_body, request_id=request_id if attempt == 1 else f"{request_id}-{attempt}", summary_type=summary_type, stage=stage, model=self.model)
                 response = self._client.post("/chat", json=request_body, timeout=effective_timeout)
                 response_received = time.monotonic()
                 total_request_duration = response_received - request_started
@@ -121,14 +132,25 @@ class OllamaLLM:
                     data.get("prompt_eval_count"), seconds("prompt_eval_duration"),
                     data.get("eval_count"), seconds("eval_duration"), total_request_duration,
                     seconds("load_duration"), effective_timeout, effective_num_predict)
+                diagnostic.setdefault("metrics", []).append(
+                    {"attempt": attempt, "request_ms": round(total_request_duration * 1000, 1),
+                     **{k: data.get(k) for k in ("prompt_eval_count", "eval_count", "prompt_eval_duration",
+                                                 "eval_duration", "load_duration", "done_reason")}})
                 content = data.get("message", {}).get("content")
                 if not isinstance(content, str) or not content.strip():
                     error = ValueError("Ollama response has empty message.content")
-                    continue
-                try:
-                    result = schema.model_validate_json(content)
-                except (ValidationError, ValueError) as exc:
-                    error = exc
+                    content = ""
+                else:
+                    try:
+                        result = schema.model_validate_json(content)
+                        error = None
+                    except (ValidationError, ValueError) as exc:
+                        error = exc
+                if error is not None:
+                    # Output cut off at the token limit would be cut off again.
+                    if data.get("done_reason") == "length":
+                        break
+                    request_body = self._repair_request(request_body, content, error)
                     continue
                 self.usage["input_tokens"] += data.get("prompt_eval_count", 0)
                 self.usage["output_tokens"] += data.get("eval_count", 0)

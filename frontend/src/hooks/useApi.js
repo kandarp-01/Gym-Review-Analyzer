@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { createContext, createElement, useCallback, useContext, useEffect, useState } from 'react'
 import axios from 'axios'
 import { api } from '../services/api.js'
 
@@ -26,10 +26,13 @@ export function useApi(request, params) {
   return { ...state, refresh }
 }
 
-export function useLatestRun() {
+const LatestRunContext = createContext(null)
+
+function useLatestRunState(enabled = true) {
   const [state, setState] = useState({ data: null, error: null, revision: 0 })
   useEffect(() => {
-    let active = true
+    if (!enabled) return undefined
+    let mounted = true
     let timer
     let inFlight = false
     let wasRunning = false
@@ -38,20 +41,30 @@ export function useLatestRun() {
       inFlight = true
       try {
         const latest = await api.latestRun(null)
-        if (!active) return
+        if (!mounted) return
         const running = latest.execution?.state === 'running'
         setState((old) => ({ data: latest, error: null,
           revision: old.revision + (old.data?.execution?.state === 'running' && !running ? 1 : 0) }))
         wasRunning = running
         if (running) timer = setTimeout(load, 2000)
       } catch (error) {
-        if (active) setState((old) => ({ ...old, error: 'Could not refresh latest analysis status.' }))
-        if (active) setState((old) => ({ ...old, error: 'Could not refresh latest analysis status.' }))
-        if (active && wasRunning) timer = setTimeout(load, 2000)
+        if (mounted) setState((old) => ({ ...old, error: 'Could not refresh latest analysis status.' }))
+        if (mounted && wasRunning) timer = setTimeout(load, 2000)
       } finally { inFlight = false }
     }
     load()
-    return () => { active = false; clearTimeout(timer) }
-  }, [])
+    return () => { mounted = false; clearTimeout(timer) }
+  }, [enabled])
   return state
+}
+
+export function LatestRunProvider({ children }) {
+  const state = useLatestRunState()
+  return createElement(LatestRunContext.Provider, { value: state }, children)
+}
+
+export function useLatestRun() {
+  const shared = useContext(LatestRunContext)
+  const local = useLatestRunState(shared === null)
+  return shared ?? local
 }

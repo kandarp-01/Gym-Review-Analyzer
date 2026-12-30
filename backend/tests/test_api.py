@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -47,3 +49,33 @@ def test_failed_run_is_reported_in_status(client, settings):
 def test_concurrent_run_is_rejected(client):
     client.app.state.preprocessing.claim_run()
     assert client.post("/api/preprocessing/run").status_code == 409
+
+
+def test_chat_api_returns_synthesized_contract_without_review_sources(client, settings):
+    settings.processed_dir.mkdir(parents=True)
+    (settings.processed_dir / "analysis.json").write_text(json.dumps({
+        "completeness": {"status": "complete"},
+        "reviews": [{"review_id": "r1", "original_review": "Very clean gym."}],
+    }), encoding="utf-8")
+    client.app.state.chat.answer = lambda *_args: {
+        "answer": "Customers appreciate the clean environment.",
+        "response_type": "insight",
+        "statistics": {},
+        "suggested_questions": [],
+        "status": "success",
+    }
+
+    response = client.post("/api/chat/message", json={
+        "session_id": "test-session",
+        "message": "What do customers appreciate?",
+    })
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "session_id": "test-session",
+        "answer": "Customers appreciate the clean environment.",
+        "response_type": "insight",
+        "statistics": {},
+        "suggested_questions": [],
+        "status": "success",
+    }
